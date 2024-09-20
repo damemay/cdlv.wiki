@@ -72,18 +72,6 @@ Unload and free all allocated resources from script (global and current scene's)
 Parameters:
 - `base` - a pointer to `cdlv` base
 
-## cdlv_set_scene
-
-```c
-cdlv_error cdlv_set_scene(cdlv* base, const uint16_t index);
-```
-
-Sets current scene to `index` and loads it's resources. User should use it only to set first scene (0).
-
-Parameters:
-- `base` - a pointer to `cdlv` base
-- `index` - index of scene to set and load
-
 ## cdlv_render
 
 ```c
@@ -91,17 +79,6 @@ cdlv_error cdlv_render(cdlv* base);
 ```
 
 Call rendering callbacks based on current resource.
-
-Parameters:
-- `base` - a pointer to `cdlv` base
-
-## cdlv_parse_line
-
-```c
-cdlv_error cdlv_parse_line(cdlv* base);
-```
-
-Parse current line from scripts text. User should only use it to parse first line of first scene. Calls user line callback.
 
 Parameters:
 - `base` - a pointer to `cdlv` base
@@ -116,29 +93,6 @@ Update script to next line and handle it's behavior. Calls user update callback.
 
 Parameters:
 - `base` - a pointer to `cdlv` base
-
-# Resources
-
-## cdlv_video
-
-```c
-typedef struct cdlv_video {
-    AVFormatContext* format_context;   // FFmpeg structure
-    AVCodecContext* codec_context;     // FFmpeg structure
-    AVCodec* codec;                    // FFmpeg structure
-    AVFrame* frame;                    // FFmpeg structure
-    AVPacket* packet;                  // FFmpeg structure
-    int video_stream;                  // FFmpeg structure
-    cdlv_vec2 dimensions;              // Holds video width and height (x and y)
-    double fps;                        // Video's FPS
-    bool is_playing;                   // Whether video is playing
-    bool loop;                         // Whether video should be looped
-    bool eof;                          // Whether video decoding is at EOF
-    void* texture;                     // Texture with streaming (can be updated) capabilities
-} cdlv_video;
-```
-
-Structure holding all information about video resource.
 
 # Callbacks
 
@@ -230,7 +184,7 @@ static inline void image_free_cb(void* image) {
 
 ```c
 typedef void* (*cdlv_video_load_cb)(const uint64_t width, const uint64_t height, void* user_data);
-typedef void (*cdlv_video_update_cb)(cdlv_video* video, bool minus, void* user_data);
+typedef void (*cdlv_video_update_cb)(cdlv_yuv_plane plane, cdlv_yuv_pitch pitch, void* texture, void* user_data);
 typedef void (*cdlv_video_free_cb)(void* texture);
 typedef struct cdlv_video_config {
     cdlv_video_load_cb load_callback;       // Called when allocating texture with streaming capabilities
@@ -256,12 +210,9 @@ static inline void video_free_cb(void* texture) {
     SDL_DestroyTexture(_texture);
 }
 
-static inline void video_update_cb(cdlv_video* video, bool minus, void* user_data) {
-    if(minus) {
-	SDL_UpdateYUVTexture(video->texture, NULL, video->frame->data[0] + video->frame->linesize[0] * (video->frame->height- 1), -video->frame->linesize[0], video->frame->data[1] + video->frame->linesize[1] * (AV_CEIL_RSHIFT(video->frame->height, 1) - 1), -video->frame->linesize[1], video->frame->data[2] + video->frame->linesize[2] * (AV_CEIL_RSHIFT(video->frame->height, 1) - 1), -video->frame->linesize[2]);
-    } else {
-	SDL_UpdateYUVTexture(video->texture, NULL, video->frame->data[0], video->frame->linesize[0], video->frame->data[1], video->frame->linesize[1], video->frame->data[2], video->frame->linesize[2]);
-    }
+static inline void video_update_cb(cdlv_yuv_plane plane, cdlv_yuv_pitch pitch, void* texture, void* user_data) {
+    SDL_Texture* _texture = (SDL_Texture*)texture;
+    SDL_UpdateYUVTexture(_texture, NULL, plane.y, pitch.y, plane.u, pitch.u, plane.v, pitch.v);
 }
 ```
 
