@@ -1,3 +1,5 @@
+Refer to [server.c](https://github.com/damemay/cdlv/blob/main/server.c) and [web_root/script.js](https://github.com/damemay/cdlv/blob/main/web_root/script.js) for working server and browser client implementation.
+
 # Server
 
 ## mdlv_script_t
