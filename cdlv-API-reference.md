@@ -1,3 +1,5 @@
+Refer to [sample.c](https://github.com/damemay/cdlv/blob/main/sample.c) and [res/sample/sample.cdlv](https://github.com/damemay/cdlv/blob/main/res/sample/sample.cdlv) for a documented sample desktop app with SDL2.
+
 # Core
 
 ## cdlv_error
